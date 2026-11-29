@@ -1537,7 +1537,7 @@ function kipReason(rt){const good=[],bad=[],km=rt.dist/1000;
   const st=(rt.signals||0)+(rt.cross||0);if(st/km<=1)good.push(st?`only ${st} crossing${st>1?"s":""}`:"no busy crossings");else if(st/km>=3)bad.push(`${st} signals/crossings, so expect stops`);
   if((rt.climb||0)<=12)good.push("flat");else if(rt.climb>=35)bad.push(`${rt.climb} m of climbing`);
   if(rt.laneM>0){const big=rt.lanes.slice().sort((a,b)=>(b.b-b.a)-(a.b-a.a))[0];bad.push(`${r0(rt.laneM)} m of side lane${big?` (mostly around km ${r1(big.a/1000)})`:""}`)}
-  if(rt.flyoverM>=150)bad.push(`${r0(rt.flyoverM)} m on flyovers`);
+  if(rt.flyoverM>=150)bad.push(`crosses a bridge for ${r0(rt.flyoverM)} m`);
   if(rt.lg>=.25)good.push("uses roads you rated well");if(rt.lb>=.1)bad.push("touches roads you disliked");
   const err=Math.abs((rt.finishM||rt.dist)-A.km*1000)/(A.km*1000);if(err>.08)bad.push(`${r1((rt.finishM||rt.dist)/1000)} km vs the ${A.km} km you asked for`);
   let t=good.length?good.slice(0,3).join(", ")+".":"";t=t.charAt(0).toUpperCase()+t.slice(1);
@@ -2010,7 +2010,7 @@ function briefing(rt){const P=pz(),w=hourWx(A.day,A.hour),Z=zonesOf(rt),k=effD(r
   out.push(["Go",`${dayWord()} at ${HL(A.hour??19)}${w?`, feels ${r0(w.feels)}°${w.pen?` (heat costs ~${r0(P.easy*w.pen/100)} s/km)`:""}${w.aqi!=null?`, AQI ${w.aqi}`:""}`:""}.${dark?` After sunset: ${rt.litF!=null?r0(rt.litF*100)+"% of the route is lit":"stick to the main roads"}.`:""}`]);
   out.push(["Plan",Z.map(z=>`${r1(z.a*k/1000)}–${r1(z.b*k/1000)} km ${ZL[z.z].toLowerCase()} ${fmtT(P[z.z])}`).join(" → ")]);
   out.push(["Water",st.need?st.list.map(x=>x.poi?`km ${r1(x.m/1000)} ${x.poi.name||PT[x.poi.t][0]}`:`carry a bottle for km ${r1(x.m/1000)}`).join(", "):`Under ${r0(st.tmin)} min. Drink before you go, no stops needed.`]);
-  const watch=[];if(rt.laneM>0){const big=rt.lanes?.slice().sort((a,b)=>(b.b-b.a)-(a.b-a.a))[0];watch.push(`${r0(rt.laneM)} m of lane${big?` near km ${r1(big.a/1000)}`:""}`)}for(const b of rt.bridges||[])watch.push(`flyover at km ${r1(b.a/1000)}`);if(rt.workStops)watch.push(`${rt.workStops} crossing${rt.workStops>1?"s":""} inside the hard part`);if(rt.mode==="ob")watch.push(`turn at km ${r1(effD(rt)/2000)}`);
+  const watch=[];if(rt.laneM>0){const big=rt.lanes?.slice().sort((a,b)=>(b.b-b.a)-(a.b-a.a))[0];watch.push(`${r0(rt.laneM)} m of lane${big?` near km ${r1(big.a/1000)}`:""}`)}for(const b of rt.bridges||[])watch.push(`bridge at km ${r1(b.a/1000)}`);if(rt.workStops)watch.push(`${rt.workStops} crossing${rt.workStops>1?"s":""} inside the hard part`);if(rt.mode==="ob")watch.push(`turn at km ${r1(effD(rt)/2000)}`);
   out.push(["Watch",watch.length?watch.join(" · "):"Nothing tricky. Clean route."]);
   out.push(["Finish",rt.finishM?`Stop at the FINISH marker, ${r0(rt.dist-rt.finishM)} m before the start, to hit exactly ${r1(rt.finishM/1000)} km.`:rt.mode==="ab"?`Finish at ${A.spotX&&A.end&&hav(A.spotX.p,A.end)<300?A.spotX.n:"your finish spot"}, then cab home.`:"Back at the start."]);
   return out}
@@ -2987,14 +2987,14 @@ async function loadGL(S,rad){const key=S.map(v=>v.toFixed(3)).join()+":"+Math.ce
   }catch(e){}
   return GLC9[key]=out}
 const inNo9=p=>p[1]>72.855&&p[1]<72.880&&p[0]>19.084&&p[0]<19.102;
-function gW9(k,br,len){if(/^(primary|secondary|tertiary)$/.test(k))return br&&len>140?7:1;if(k==="trunk")return br&&len>140?10:3.2;if(k==="prom")return .75;if(k==="pedestrian")return 1.15;
+function gW9(k,br,len){if(br&&len>=70)return 99;if(/^(primary|secondary|tertiary)$/.test(k))return br&&len>140?7:1;if(k==="trunk")return br&&len>140?10:3.2;if(k==="prom")return .75;if(k==="pedestrian")return 1.15;
   if(/^(footway|path|cycleway|pedestrian)$/.test(k)&&br&&len>140)return 9;if(/^(footway|path|cycleway)$/.test(k))return 2.6;if(/^(residential|unclassified)$/.test(k))return 4.5;return 7}
 function buildG9(GL,ar){if(!GL||GL.length<30)return null;const t0=performance.now(),c0=GL[0].g[0],kx=111320*Math.cos(rad(c0[0])),ky=110574,X=p=>p[1]*kx,Y=p=>p[0]*ky;
   const NX=[],NY=[],NP=[],H=new Map(),node=p=>{const x=X(p),y=Y(p),cx=Math.round(x/4),cy=Math.round(y/4);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=H.get((cx+i)*1e7+(cy+j));if(L)for(const q of L)if(Math.abs(NX[q]-x)<2.5&&Math.abs(NY[q]-y)<2.5)return q}
     const q=NX.length;NX.push(x);NY.push(y);NP.push(p);const k=cx*1e7+cy;(H.get(k)||H.set(k,[]).get(k)).push(q);return q};
   const segs=[];GL.forEach((l,li)=>{let len=0;for(let i=1;i<l.g.length;i++)len+=hav(l.g[i-1],l.g[i]);let k=l.k;
     if(/^(footway|path|cycleway|pedestrian)$/.test(k)&&ar){const m=l.g[l.g.length>>1];if(nearG(ar.coast,m,4)||inPark(ar,m))k="prom"}l.w=gW9(k,l.br,len);l.kk=k;
-    for(let i=1;i<l.g.length;i++){const p=l.g[i-1],q=l.g[i];if(inNo9(p)||inNo9(q))continue;segs.push({li,p,q,x1:X(p),y1:Y(p),x2:X(q),y2:Y(q),cut:[0,1]})}});
+    for(let i=1;i<l.g.length;i++){const p=l.g[i-1],q=l.g[i];if(l.w>=99||inNo9(p)||inNo9(q))continue;segs.push({li,p,q,x1:X(p),y1:Y(p),x2:X(q),y2:Y(q),cut:[0,1]})}});
   const C=60,grid=new Map(),gadd=(k,i)=>{(grid.get(k)||grid.set(k,[]).get(k)).push(i)};
   segs.forEach((s,i)=>{const a0=Math.floor(Math.min(s.x1,s.x2)/C),a1=Math.floor(Math.max(s.x1,s.x2)/C),b0=Math.floor(Math.min(s.y1,s.y2)/C),b1=Math.floor(Math.max(s.y1,s.y2)/C);for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++)gadd(a*1e7+b,i)});
   const extra=[];
@@ -3002,7 +3002,7 @@ function buildG9(GL,ar){if(!GL||GL.length<30)return null;const t0=performance.no
     const dx1=s.x2-s.x1,dy1=s.y2-s.y1,dx2=t.x2-t.x1,dy2=t.y2-t.y1,d=dx1*dy2-dy1*dx2;if(Math.abs(d)<1e-9)continue;const u=((t.x1-s.x1)*dy2-(t.y1-s.y1)*dx2)/d,v=((t.x1-s.x1)*dy1-(t.y1-s.y1)*dx1)/d;
     if(u>-1e-6&&u<1+1e-6&&v>-1e-6&&v<1+1e-6){s.cut.push(clamp(u,0,1));t.cut.push(clamp(v,0,1))}}}}
   /* T-junctions: a line ending within 6 m of another line's segment */
-  GL.forEach((l,li)=>{for(const p of[l.g[0],l.g[l.g.length-1]]){if(inNo9(p))continue;const x=X(p),y=Y(p),a=Math.floor(x/C),b=Math.floor(y/C);let best=null,bd=6;
+  GL.forEach((l,li)=>{if(l.w>=99)return;for(const p of[l.g[0],l.g[l.g.length-1]]){if(inNo9(p))continue;const x=X(p),y=Y(p),a=Math.floor(x/C),b=Math.floor(y/C);let best=null,bd=6;
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const si of grid.get((a+i)*1e7+b+j)||[]){const s=segs[si];if(s.li===li||GL[s.li].br!==l.br)continue;const dx=s.x2-s.x1,dy=s.y2-s.y1,L2=dx*dx+dy*dy||1,u=clamp(((x-s.x1)*dx+(y-s.y1)*dy)/L2,0,1),dd=Math.hypot(s.x1+u*dx-x,s.y1+u*dy-y);if(dd<bd){bd=dd;best=[si,u]}}
     if(best){segs[best[0]].cut.push(best[1]);extra.push([p,best[0],best[1],l.w])}}});
   const EA=[],EB=[],EL=[],EW=[],EN=[],EBR=[],EK=new Map(),addE=(a,b,len,w,nm,br)=>{if(a===b||len<.3)return;const k=a<b?a*1e7+b:b*1e7+a,o=EK.get(k);if(o!=null){if(w<EW[o]){EW[o]=w;EN[o]=nm;EBR[o]=!!br}return}EK.set(k,EA.length);EA.push(a);EB.push(b);EL.push(len);EW.push(w);EN.push(nm);EBR.push(!!br)};
