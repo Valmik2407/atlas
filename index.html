@@ -762,6 +762,9 @@ body.slide9 #xtra9{display:none}
 .spx9>div{flex:1;min-width:0;display:flex;flex-direction:column}.spx9 b{font-size:13.5px}.spx9 span{font-size:11.5px;color:#9a90c2}
 .spx9 button{all:unset;cursor:pointer;color:#9a90c2;padding:4px 6px;border-radius:8px}.spx9 button:hover{color:#fff;background:rgba(255,255,255,.08)}
 .spq9.open #spq9{border-color:rgba(255,196,163,.55)}
+.fit10{display:flex;flex-direction:column;gap:7px;margin:6px 0}.fit10>div{display:grid;grid-template-columns:130px 1fr 32px;gap:10px;align-items:center;font-size:13px}.fit10 i{height:7px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;display:block}.fit10 u{display:block;height:100%;border-radius:9px;background:#9aa6ff}.fit10 .top u{background:#8ff0d2}.fit10 .top span{font-weight:700}
+.fam10{display:flex;gap:10px;align-items:center;font-size:12px}.fam10 input{flex:1}
+.sv10{margin:6px 0 10px}.sv10r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}.sv10r small{display:block;opacity:.6}.sv10r button{margin-left:6px;padding:5px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;font-size:12px}
 </style></head><body>
 <div id="gl" aria-hidden="true"></div><div id="map" role="application" aria-label="Map"></div>
 <aside class="p7" aria-label="Plan a run"><div class="hd7"><div class="logo7"><b>Atlas</b><span class="sync" id="sync"></span></div>
@@ -2610,7 +2613,7 @@ function renderLeft(){const sy=$("#sync");if(sy)sy.innerHTML=syncHTML();const s=
   const ls=$("#libS");if(ls)ls.onchange=e=>{A.libS=e.target.value;renderLeft()};
   const n=$("#rname");if(n&&A.sel)n.onchange=e=>{A.sel.name=e.target.value.trim().slice(0,60)||A.sel.name;if(A.sel.saved)saveSel()};
   renderTools();drawEnd()}
-function slideHTML(){const v=A.slide,close=`<button class="x7" data-act="x-close" title="Close">${ic8("x")}</button>`;
+function slideHTML_a8(){const v=A.slide,close=`<button class="x7" data-act="x-close" title="Close">${ic8("x")}</button>`;
   if(v==="insights")return insightsHTML();
   if(v==="library")return`<div class="sh7"><b>Your routes</b>${close}</div>${libHTML()}`;
   if(v==="spots")return`<div class="sh7"><b>Where should I run?</b>${close}</div>${spotsHTML6().replace(/<div class="lb"><span>Where should I run\?<\/span><button class="lnk" data-act="x-back">← Back to routes<\/button><\/div>/,"")}`;
@@ -2701,7 +2704,7 @@ function predict(rt){const r=predict_a6(rt),k=effD(rt)/Math.max(1,rt.dist),h=A.h
 function spurOf(rt){if(rt.mode==="ob"||A.mode==="ob")return 0;const S=samples(rt.coords,rt.cum,20),L2=rt.dist;let m=0;
   for(let i=0;i<S.length;i++){const a=S[i];if(a.m<350||a.m>L2-350)continue;for(let j=0;j<i;j++){const b=S[j];if(a.m-b.m<220)break;if(b.m<350)continue;if(Math.abs(a.p[0]-b.p[0])<.0002&&Math.abs(a.p[1]-b.p[1])<.0002&&hav(a.p,b.p)<18){m+=20;break}}}return m}
 function analyse(rt,ar){analyse_a8(rt,ar);rt.spurM=spurOf(rt);try{const b=fixBr9(rt);if(b){rt.bridges=b;rt.flyoverM=b.reduce((x,y)=>x+(y.b-y.a),0)+(rt.src==="graph"?0:(rt.steps||[]).filter(s=>/flyover|bridge|setu/i.test(s.name)).reduce((x,s)=>x+s.dist,0))}}catch(e){}return rt}
-function scoreParts(rt,D){const o=scoreParts_a8(rt,D);if(rt.spurM==null)rt.spurM=spurOf(rt);if(rt.spurM>60)o.push(["doubles back",-rt.spurM/22]);if((rt.laneM||0)>200)o.push(["lanes without footpaths",-(rt.laneM-200)/30]);return o}
+function scoreParts_a9(rt,D){const o=scoreParts_a8(rt,D);if(rt.spurM==null)rt.spurM=spurOf(rt);if(rt.spurM>60)o.push(["doubles back",-rt.spurM/22]);if((rt.laneM||0)>200)o.push(["lanes without footpaths",-(rt.laneM-200)/30]);return o}
 
 /* ---------- search animation: roads light up from home, then comet trails for every route tested ---------- */
 const AN9={on:false,roads:[],comets:[],t0:0,raf:0,fade:0,cv:null};
@@ -3076,6 +3079,24 @@ function onDeck9(G,p,hd){const M=edgeGrid9(G),x=p[1]*G.kx,y=p[0]*G.ky,cx=Math.fl
 function fixBr9(rt){if(rt.gBridges)return rt.gBridges;const G=A.G9;if(!G||!(rt.bridges||[]).length)return null;const out=[];
   for(const b of rt.bridges){let cur=null;for(let m=b.a;m<=b.b;m+=10){const p=ptAt(rt.coords,rt.cum,m),q=ptAt(rt.coords,rt.cum,Math.min(rt.dist,m+8)),hd=brg(p,q),on=onDeck9(G,p,hd);if(on){if(!cur)cur={a:m,b:m};cur.b=m}else if(cur){if(cur.b-cur.a>=100)out.push(cur);cur=null}}if(cur&&cur.b-cur.a>=100)out.push(cur)}
   return out}
+
+/* ===== Atlas 10: route fit, familiar vs new, saved routes ===== */
+A.fam=LS.get("fam",.5);A.saved10=LS.get("saved10",[]);
+function scoreParts(rt,D){const o=scoreParts_a9(rt,D);try{if(rt.lg!=null&&A.fam!==.5)o.push([A.fam>.5?"roads you liked before":"new roads",(A.fam>.5?(rt.lg-.25):(.25-rt.lg))*Math.abs(A.fam-.5)*30])}catch(e){}return o}
+function fit10(rt){const km=rt.dist/1000,cl=rt.climb||0,st=(()=>{try{return stopsN(rt)}catch(e){return 0}})(),sg=(rt.straight&&rt.straight.d)||0,sp=rt.spurM||0,lane=rt.laneM||0;
+  const F=[["Easy run",65+(lane<100?15:0)+(km<=12?10:0)-cl*.2],["Tempo / intervals",40+Math.min(35,sg/60)-st*3-cl*.4-(sp>100?10:0)],["Long run",30+Math.min(40,km*3.5)+(st<4?10:0)-cl*.1],["Time trial",35+(cl<=12?30:0)+Math.min(25,sg/80)-st*4]].map(([n,s])=>[n,Math.round(clamp(s,5,98))]).sort((a,b)=>b[1]-a[1]);
+  return`<div class="sec7"><h3>${ic8("spark")}Best for <span>this route's fit by session type</span></h3><div class="fit10">${F.map(([n,s],i)=>`<div class="${i===0?"top":""}"><span>${n}</span><i><u style="width:${s}%"></u></i><b>${s}</b></div>`).join("")}</div><p class="note7">Tempo and time trials need long uninterrupted, flat stretches with few stops. Easy runs just need to be comfortable.</p></div>`}
+function saved10(rt){const sv=A.saved10,k=rt?[A.start,A.km,A.shapeSel].join():"";
+  return`<div class="sec7"><h3>${ic8("star")}Familiar or new <span>${A.fam<.4?"favour new roads":A.fam>.6?"favour roads you liked":"balanced"}</span></h3><div class="fam10"><span>New</span><input type="range" min="0" max="1" step=".25" value="${A.fam}" data-act="x10-fam"><span>Familiar</span></div></div>
+  <div class="sec7"><h3>${ic8("flag")}My routes <span>${sv.length} saved</span></h3>${rt?`<button class="btn7 sv10" data-act="x10-save">Save this route</button>`:""}${sv.map((s,i)=>`<div class="sv10r"><div><b>${esc(s.n)}</b><small>${r1(s.km)} km · ${s.shape} · saved ${s.d}</small></div><div><button data-act="x10-run" data-i="${i}">Run again</button><button data-act="x10-copy" data-i="${i}" title="Copy a line to paste into PACE">For PACE</button><button data-act="x10-del" data-i="${i}">✕</button></div></div>`).join("")||'<p class="note7">Save routes you liked. They stay on this device.</p>'}</div>`}
+const slideHTML_p10=slideHTML_a8;
+function slideHTML(){const h=slideHTML_p10(),rt=A.sel;if(!rt)return h;const m=h.indexOf("Ran it? Rate it");if(m<0)return h;const j=h.lastIndexOf('<div class="sec7">',m);let add="";try{add=fit10(rt)+saved10(rt)}catch(e){console.warn("atlas10",e.message)}return h.slice(0,j)+add+h.slice(j)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t||!/^x10-/.test(t.dataset.act))return;const a=t.dataset.act,i=+t.dataset.i;
+  if(a==="x10-save"&&A.sel){const rt=A.sel;A.saved10=[{n:(rt.name||"Route")+" "+r1(rt.dist/1000)+" km",km:rt.dist/1000,shape:A.shapeSel||"loop",mode:A.mode,start:A.start,end:A.end||null,d:new Date().toISOString().slice(0,10),secs:null}, ...A.saved10].slice(0,12);LS.set("saved10",A.saved10);toast("Saved to My routes.");renderAll()}
+  else if(a==="x10-del"){A.saved10.splice(i,1);LS.set("saved10",A.saved10);renderAll()}
+  else if(a==="x10-copy"){const s=A.saved10[i];if(!s)return;const txt=`Run ${r1(s.km)} km on ${s.n}. Log it in PACE: Log a run, distance ${r1(s.km)}.`;try{navigator.clipboard.writeText(txt)}catch(x){}toast("Copied for PACE.")}
+  else if(a==="x10-run"){const s=A.saved10[i];if(!s)return;A.start=s.start;A.end=s.end;A.step=2;A.shapeSel=s.shape;try{setMode(s.mode,true)}catch(x){}A.km=Math.round(s.km*2)/2;A.kmTouched=true;build()}});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset?.act!=="x10-fam")return;A.fam=+t.value;LS.set("fam",A.fam);try{A.options.forEach(o=>{o.sc=score(o,A.km*1000);o.disp=dispOf(o)});renderLeft()}catch(x){}});
 
 /* ================= boot ================= */
 readHash();initMap();applyPanels();renderAll();if(A.focus&&A.routes.some(r=>r.id===A.focus))setTimeout(()=>openSaved(A.focus),300);
